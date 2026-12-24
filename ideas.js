@@ -1,5 +1,6 @@
 import { isSupabaseConfigured, supabase } from './supabase-client.js';
 import { appendIdeaImageCredit } from './idea-image-credit.js';
+import { businessRationale } from './business-rationale.js';
 
 const cardGrid = document.getElementById('cardGrid');
 const statusMessage = document.getElementById('databaseStatus');
@@ -70,6 +71,11 @@ cardGrid.querySelectorAll('.idea-card').forEach(card => {
   const description = card.querySelector('.idea-content p')?.textContent || '';
   const [budget_tier, industry, region] = card.className.split(/\s+/).slice(1);
   const image = card.querySelector('img');
+  const descriptionElement = card.querySelector('.idea-content p');
+  if (descriptionElement && !descriptionElement.dataset.rationaleAdded) {
+    descriptionElement.textContent = `${description} Why it could work: ${businessRationale({ name, description, industry })}`;
+    descriptionElement.dataset.rationaleAdded = 'true';
+  }
   if (image) addImageFallback(card, image);
   linkIdeaCard(card, ideaDetailsUrl({
     name,
@@ -148,7 +154,7 @@ function createIdeaCard(idea) {
   content.append(title);
 
   const description = document.createElement('p');
-  description.textContent = idea.description;
+  description.textContent = `${idea.description} Why it could work: ${businessRationale(idea)}`;
   content.append(description);
 
   const detailsLink = document.createElement('a');

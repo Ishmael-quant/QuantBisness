@@ -499,11 +499,17 @@ button, input, select { font: inherit; }
 .idea-practical-copy { display: grid; gap: 12px; }
 .idea-practical-copy p { margin: 0; padding: 18px 20px; border-left: 3px solid #f1b52f; border-radius: 0 9px 9px 0; color: #536981; background: #f7faff; font-size: 13px; line-height: 1.8; white-space: pre-line; }
 .idea-practical-copy a { color: #1762a8; overflow-wrap: anywhere; }
+.idea-guide-completion, .idea-guide-resources { padding: 18px 20px; border: 1px solid #e1e8f0; border-radius: 10px; background: #fff; }
+.idea-guide-completion h3, .idea-guide-resources h3 { margin: 0 0 10px; color: var(--navy); font: 700 16px 'Manrope', sans-serif; }
+.idea-guide-completion ul, .idea-guide-resources ul { display: grid; gap: 8px; margin: 0; padding-left: 20px; color: #536981; font-size: 13px; line-height: 1.7; }
+.idea-guide-resources p { margin: 0 0 12px; padding: 0; border: 0; color: #536981; background: transparent; font-size: 13px; line-height: 1.7; }
+.idea-guide-resources li a { font-weight: 700; }
 .idea-detail-section-heading { max-width: 700px; margin-bottom: 22px; }
 .idea-detail-section-heading .eyebrow, .idea-detail-cta .eyebrow { margin-bottom: 8px; }
 .idea-detail-section-heading h2, .idea-detail-cta h2 { margin: 0; color: var(--navy); font: 800 clamp(24px, 3vw, 34px)/1.2 'Manrope', sans-serif; letter-spacing: -.8px; }
 .idea-detail-section-heading > p:last-child, .idea-detail-cta p:not(.eyebrow) { color: #60748d; font-size: 13px; line-height: 1.7; }
 .idea-validation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.idea-validation-grid .idea-guide-subheading { grid-column: 1 / -1; margin: 12px 0 0; color: var(--navy); font: 700 19px 'Manrope', sans-serif; }
 .idea-validation-grid article { padding: 23px; border: 1px solid #e1e8f0; border-radius: 12px; background: #fff; }
 .idea-validation-grid article > span { color: #d98b00; font: 800 12px 'Manrope', sans-serif; }
 .idea-validation-grid h3 { margin: 9px 0 7px; color: var(--navy); font: 700 16px 'Manrope', sans-serif; }

@@ -10,12 +10,12 @@
 1. Create a Supabase project and open its SQL Editor.
 2. Run [`supabase/schema.sql`](./supabase/schema.sql), then [`supabase/account-features.sql`](./supabase/account-features.sql) to add the supplier directory.
 3. For an existing installation, run [`supabase/budget-tiers.sql`](./supabase/budget-tiers.sql) and [`supabase/kenyan-provinces.sql`](./supabase/kenyan-provinces.sql), if needed, before the seeds. The budget migration updates legacy tier values and replaces the old constraint.
-4. Run [`supabase/kenyan-business-ideas.sql`](./supabase/kenyan-business-ideas.sql) and [`supabase/kenyan-supplier-directory.sql`](./supabase/kenyan-supplier-directory.sql).
+4. Run [`supabase/kenyan-business-ideas.sql`](./supabase/kenyan-business-ideas.sql) and [`supabase/kenyan-supplier-directory.sql`](./supabase/kenyan-supplier-directory.sql). The idea seed is safe to rerun and adds newly published catalog ideas without duplicating existing slugs.
 5. Run [`supabase/member-access-simplification.sql`](./supabase/member-access-simplification.sql). It adds missing setup and image-attribution columns, limits anonymous idea queries to public listing fields, and disables access to legacy marketplace and insight endpoints.
 6. Run [`supabase/kenyan-business-idea-images.sql`](./supabase/kenyan-business-idea-images.sql) to populate idea image URLs and attributions.
 7. Run [`supabase/idea-setup-guides.sql`](./supabase/idea-setup-guides.sql) to add tailored setup guides. It preserves existing admin notes and can be rerun safely.
 
-On an existing project, run the updated `account-features.sql` first, then `member-access-simplification.sql`, `kenyan-business-idea-images.sql`, and `idea-setup-guides.sql`.
+On an existing project, run the updated `account-features.sql` first, then `kenyan-business-ideas.sql` to add new catalog ideas, followed by `member-access-simplification.sql`, `kenyan-business-idea-images.sql`, and `idea-setup-guides.sql`.
 
 ## Authentication and administrator access
 

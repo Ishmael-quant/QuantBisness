@@ -1,6 +1,7 @@
 import { isSupabaseConfigured, supabase } from './supabase-client.js';
 import { appendIdeaImageCredit } from './idea-image-credit.js';
 import { businessRationale } from './business-rationale.js';
+import { hasIdeaArtwork, ideaArtworkUrl } from './idea-artwork.js';
 
 const cardGrid = document.getElementById('cardGrid');
 const statusMessage = document.getElementById('databaseStatus');
@@ -36,6 +37,7 @@ function ideaDetailsUrl(idea) {
   if (idea.image_license) params.set('imageLicense', idea.image_license);
   if (idea.image_license_url) params.set('imageLicenseUrl', idea.image_license_url);
   if (idea.region) params.set('region', idea.region);
+  if (hasIdeaArtwork(idea.slug)) params.set('artwork', idea.slug);
   return `idea.html?${params}`;
 }
 
@@ -127,7 +129,9 @@ function createIdeaCard(idea) {
   card.className = `idea-card ${idea.budget_tier} ${idea.industry} ${idea.region || 'all'}`;
 
   const starter = starterAssets.get(idea.name.toLowerCase());
-  const imageUrl = safeHttpUrl(idea.image_url) || safeHttpUrl(starter?.imageUrl);
+  const imageUrl = safeHttpUrl(idea.image_url) ||
+    safeHttpUrl(starter?.imageUrl) ||
+    ideaArtworkUrl(idea.slug, idea.name);
   const detailsUrl = ideaDetailsUrl(idea);
   const imageLink = document.createElement('a');
   imageLink.className = 'idea-card-media-link';

@@ -1,6 +1,7 @@
 import { isSupabaseConfigured, supabase } from './supabase-client.js';
 import { appendIdeaImageCredit } from './idea-image-credit.js';
 import { businessRationale } from './business-rationale.js';
+import { ideaArtworkUrl } from './idea-artwork.js';
 
 const statusMessage = document.getElementById('ideaDetailStatus');
 const content = document.getElementById('ideaDetailContent');
@@ -14,6 +15,7 @@ const staticIdea = {
   image_credit_url: params.get('imageCreditUrl'),
   image_license: params.get('imageLicense'),
   image_license_url: params.get('imageLicenseUrl'),
+  artwork: params.get('artwork'),
   budget_tier: params.get('budget'),
   industry: params.get('industry'),
   region: params.get('region')
@@ -108,7 +110,8 @@ function renderIdea(idea) {
   document.getElementById('ideaWhyItCanWork').textContent =
     `Why it could work: ${businessRationale(idea)}`;
 
-  const imageUrl = safeHttpUrl(idea.image_url);
+  const imageUrl = safeHttpUrl(idea.image_url) ||
+    ideaArtworkUrl(idea.slug || idea.artwork, idea.name);
   if (imageUrl) {
     const image = document.createElement('img');
     image.src = imageUrl;

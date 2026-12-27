@@ -1,10 +1,10 @@
 # QuantBisness
 
-QuantBisness helps people explore business ideas and, with an account, access practical setup guidance. View it here: https://ishmael-quant.github.io/QuantBisness/index.html
+QuantBisness helps people explore business ideas and, with an account, access practical setup guidance. View it here: [https://ishmael-quant.github.io/QuantBisness/index.html](https://www.quantbisness.cc.cd/)
 
 ## Pages and features
 
-- [Home](./index.html) introduces QuantBisness.
+- Home introduces QuantBisness.
 - [Explore business ideas](./ideas.html) provides public listings and filters for budget, industry, and region. Anyone can browse.
 - Opening an idea shows its public description and budget context. Signed-in users can view setup guidance and relevant resources.
 - The [account workspace](./account.html) includes supplier contacts, saved ideas, and a Marketplace section marked as coming soon.

@@ -36,20 +36,61 @@
       <p id="adminSignedInAs"></p>
       <button class="database-action" id="adminSignOutButton" type="button">Sign out</button>
 
-      <h2>New this week</h2>
-      <div class="database-table-wrap">
-        <table class="database-table">
-          <thead><tr><th>Idea</th><th>Status</th><th>Created</th></tr></thead>
-          <tbody id="adminRecentIdeas"></tbody>
-        </table>
-      </div>
+      <section id="adminTeamSection" hidden>
+        <h2>Admin team</h2>
+        <p id="adminTeamSummary"></p>
+        <form class="database-form database-inline-form" id="adminAddForm">
+          <label>Add an existing account by email
+            <input name="email" type="email" autocomplete="email" required>
+          </label>
+          <button type="submit">Add admin</button>
+        </form>
+        <div class="database-table-wrap">
+          <table class="database-table">
+            <thead><tr><th>Account</th><th>Role</th><th>Added</th><th>Action</th></tr></thead>
+            <tbody id="adminTeam"></tbody>
+          </table>
+        </div>
+      </section>
 
-      <h2>Earlier listings</h2>
-      <div class="database-table-wrap">
-        <table class="database-table">
-          <thead><tr><th>Idea</th><th>Status</th><th>Created</th></tr></thead>
-          <tbody id="adminIdeas"></tbody>
-        </table>
+      <section class="admin-idea-search">
+        <h2>Find an idea</h2>
+        <p>Search all ideas, including approved or rejected ideas hidden from the active lists 12 days after review. Pending ideas stay in the active lists.</p>
+        <form class="database-form database-inline-form" id="adminIdeaSearchForm" role="search">
+          <label>Search by idea name, slug, or description
+            <input name="query" type="search" autocomplete="off">
+          </label>
+          <button type="submit">Search</button>
+          <button class="database-action" id="clearIdeaSearchButton" type="button">Clear search</button>
+        </form>
+      </section>
+
+      <section id="adminSearchSection" hidden>
+        <h2>Search results</h2>
+        <div class="database-table-wrap">
+          <table class="database-table">
+            <thead><tr><th>Idea</th><th>Status</th><th>Created</th></tr></thead>
+            <tbody id="adminSearchResults"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div id="adminDefaultLists">
+        <h2>New this week</h2>
+        <div class="database-table-wrap">
+          <table class="database-table">
+            <thead><tr><th>Idea</th><th>Status</th><th>Created</th></tr></thead>
+            <tbody id="adminRecentIdeas"></tbody>
+          </table>
+        </div>
+
+        <h2>Active and recently reviewed ideas</h2>
+        <div class="database-table-wrap">
+          <table class="database-table">
+            <thead><tr><th>Idea</th><th>Status</th><th>Created</th></tr></thead>
+            <tbody id="adminIdeas"></tbody>
+          </table>
+        </div>
       </div>
 
       <button class="database-action admin-add-idea-button" id="showIdeaFormButton" type="button" aria-expanded="false" aria-controls="ideaFormSection">Add an idea</button>

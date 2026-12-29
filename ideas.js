@@ -1,7 +1,7 @@
 import { isSupabaseConfigured, supabase } from './supabase-client.js';
 import { appendIdeaImageCredit } from './idea-image-credit.js';
 import { businessRationale } from './business-rationale.js';
-import { hasIdeaArtwork, ideaArtworkUrl } from './idea-artwork.js';
+import { ideaStockPhoto } from './idea-stock-photos.js';
 
 const cardGrid = document.getElementById('cardGrid');
 const statusMessage = document.getElementById('databaseStatus');
@@ -31,13 +31,13 @@ function ideaDetailsUrl(idea) {
     budget: idea.budget_tier,
     industry: idea.industry
   });
-  if (idea.image_url) params.set('image', idea.image_url);
-  if (idea.image_credit) params.set('imageCredit', idea.image_credit);
-  if (idea.image_credit_url) params.set('imageCreditUrl', idea.image_credit_url);
-  if (idea.image_license) params.set('imageLicense', idea.image_license);
-  if (idea.image_license_url) params.set('imageLicenseUrl', idea.image_license_url);
+  const image = safeHttpUrl(idea.image_url) ? idea : ideaStockPhoto(idea.slug) || idea;
+  if (image.image_url) params.set('image', image.image_url);
+  if (image.image_credit) params.set('imageCredit', image.image_credit);
+  if (image.image_credit_url) params.set('imageCreditUrl', image.image_credit_url);
+  if (image.image_license) params.set('imageLicense', image.image_license);
+  if (image.image_license_url) params.set('imageLicenseUrl', image.image_license_url);
   if (idea.region) params.set('region', idea.region);
-  if (hasIdeaArtwork(idea.slug)) params.set('artwork', idea.slug);
   return `idea.html?${params}`;
 }
 
@@ -129,9 +129,12 @@ function createIdeaCard(idea) {
   card.className = `idea-card ${idea.budget_tier} ${idea.industry} ${idea.region || 'all'}`;
 
   const starter = starterAssets.get(idea.name.toLowerCase());
-  const imageUrl = safeHttpUrl(idea.image_url) ||
-    safeHttpUrl(starter?.imageUrl) ||
-    ideaArtworkUrl(idea.slug, idea.name);
+  const existingImageUrl = safeHttpUrl(idea.image_url);
+  const starterImageUrl = safeHttpUrl(starter?.imageUrl);
+  const stockPhoto = ideaStockPhoto(idea.slug);
+  const imageUrl = existingImageUrl ||
+    starterImageUrl ||
+    safeHttpUrl(stockPhoto?.image_url);
   const detailsUrl = ideaDetailsUrl(idea);
   const imageLink = document.createElement('a');
   imageLink.className = 'idea-card-media-link';
@@ -144,7 +147,8 @@ function createIdeaCard(idea) {
   addImageFallback(card, image);
   imageLink.append(image);
   card.append(imageLink);
-  if (imageUrl) appendIdeaImageCredit(card, idea);
+  if (existingImageUrl) appendIdeaImageCredit(card, idea);
+  else if (!starterImageUrl && stockPhoto) appendIdeaImageCredit(card, stockPhoto);
 
   const content = document.createElement('div');
   content.className = 'idea-content';

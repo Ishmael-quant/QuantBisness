@@ -10,9 +10,20 @@ const ideaFormSection = document.getElementById('ideaFormSection');
 const showIdeaFormButton = document.getElementById('showIdeaFormButton');
 const recentIdeasTable = document.getElementById('adminRecentIdeas');
 const ideasTable = document.getElementById('adminIdeas');
+const searchResultsTable = document.getElementById('adminSearchResults');
+const searchForm = document.getElementById('adminIdeaSearchForm');
+const searchInput = searchForm.elements.query;
+const searchSection = document.getElementById('adminSearchSection');
+const defaultLists = document.getElementById('adminDefaultLists');
+const adminAddForm = document.getElementById('adminAddForm');
+const adminTeamSection = document.getElementById('adminTeamSection');
+const adminTeamTable = document.getElementById('adminTeam');
+const adminTeamSummary = document.getElementById('adminTeamSummary');
 const cancelEditButton = document.getElementById('cancelEditButton');
 const nonAdminSignOutButton = document.getElementById('adminLoginSignOutButton');
 let adminUser = null;
+let isOwner = false;
+let cachedIdeas = [];
 
 function setStatus(message, state = '') {
   statusMessage.textContent = message;
@@ -87,10 +98,10 @@ function appendIdeaLink(list, labelText, value) {
   }
 }
 
-function createIdeaDetailsRow(idea) {
+function createIdeaDetailsRow(idea, detailsRowId) {
   const row = document.createElement('tr');
   row.className = 'admin-idea-details-row';
-  row.id = `idea-details-${idea.id}`;
+  row.id = detailsRowId;
   row.hidden = true;
   const cell = document.createElement('td');
   cell.colSpan = 3;
@@ -155,6 +166,26 @@ function createIdeaDetailsRow(idea) {
   return row;
 }
 
+function createIdeaRow(idea, listName = 'default') {
+  const row = document.createElement('tr');
+  const titleCell = document.createElement('td');
+  const toggleDetails = document.createElement('button');
+  const detailsRowId = `idea-details-${idea.id}-${listName}`;
+  toggleDetails.className = 'admin-idea-title';
+  toggleDetails.type = 'button';
+  toggleDetails.textContent = idea.name;
+  toggleDetails.dataset.detailsId = idea.id;
+  toggleDetails.setAttribute('aria-expanded', 'false');
+  toggleDetails.setAttribute('aria-controls', detailsRowId);
+  titleCell.append(toggleDetails);
+  row.append(
+    titleCell,
+    createCell(idea.status),
+    createCell(new Date(idea.created_at).toLocaleDateString())
+  );
+  return [row, createIdeaDetailsRow(idea, detailsRowId)];
+}
+
 async function loadIdeas() {
   const { data: ideas, error } = await supabase
     .from('business_ideas')
@@ -162,31 +193,28 @@ async function loadIdeas() {
     .order('created_at', { ascending: false });
   if (error) throw error;
 
+  cachedIdeas = ideas;
+  renderIdeaLists();
+  if (searchInput.value.trim()) renderSearchResults(searchInput.value.trim());
+  return ideas;
+}
+
+function isVisibleInDefaultList(idea, now = Date.now()) {
+  if (idea.status === 'pending') return true;
+  const reviewedTime = new Date(idea.reviewed_at || idea.updated_at || idea.created_at).getTime();
+  return Number.isFinite(reviewedTime) && reviewedTime >= now - 12 * 24 * 60 * 60 * 1000;
+}
+
+function renderIdeaLists() {
   const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
   const recentIdeas = [];
   const earlierIdeas = [];
-  ideas.forEach(idea => {
+  cachedIdeas.filter(idea => isVisibleInDefaultList(idea)).forEach(idea => {
     const target = new Date(idea.created_at).getTime() >= weekAgo ? recentIdeas : earlierIdeas;
-    const row = document.createElement('tr');
-    const titleCell = document.createElement('td');
-    const toggleDetails = document.createElement('button');
-    toggleDetails.className = 'admin-idea-title';
-    toggleDetails.type = 'button';
-    toggleDetails.textContent = idea.name;
-    toggleDetails.dataset.detailsId = idea.id;
-    toggleDetails.setAttribute('aria-expanded', 'false');
-    toggleDetails.setAttribute('aria-controls', `idea-details-${idea.id}`);
-    titleCell.append(toggleDetails);
-    row.append(
-      titleCell,
-      createCell(idea.status),
-      createCell(new Date(idea.created_at).toLocaleDateString())
-    );
-    target.push([row, createIdeaDetailsRow(idea)]);
+    target.push(createIdeaRow(idea));
   });
   renderIdeaRows(recentIdeasTable, recentIdeas, 'No ideas have been added in the last seven days.');
-  renderIdeaRows(ideasTable, earlierIdeas, 'No earlier listings.');
-  return ideas;
+  renderIdeaRows(ideasTable, earlierIdeas, 'No pending or recently reviewed ideas.');
 }
 
 function renderIdeaRows(table, entries, emptyMessage) {
@@ -202,6 +230,57 @@ function renderIdeaRows(table, entries, emptyMessage) {
   entries.forEach(([row, detailsRow]) => table.append(row, detailsRow));
 }
 
+function renderSearchResults(query) {
+  const needle = query.toLocaleLowerCase();
+  const matches = cachedIdeas
+    .filter(idea => [idea.name, idea.slug, idea.description].some(value =>
+      (value || '').toLocaleLowerCase().includes(needle)
+    ))
+    .map(idea => createIdeaRow(idea, 'search'));
+  searchSection.hidden = false;
+  defaultLists.hidden = true;
+  renderIdeaRows(searchResultsTable, matches, 'No ideas matched your search.');
+}
+
+function clearIdeaSearch() {
+  searchInput.value = '';
+  searchSection.hidden = true;
+  defaultLists.hidden = false;
+  renderIdeaLists();
+}
+
+async function loadAdminTeam() {
+  if (!isOwner) return;
+  const { data: admins, error } = await supabase.rpc('get_admin_team');
+  if (error) throw error;
+
+  adminTeamTable.replaceChildren();
+  const addedAdmins = admins.filter(admin => admin.role === 'admin');
+  adminTeamSummary.textContent = `${addedAdmins.length} of 3 additional admin accounts assigned. Admins must already have an account.`;
+  admins.forEach(admin => {
+    const row = document.createElement('tr');
+    row.append(
+      createCell(admin.email || 'Email unavailable'),
+      createCell(admin.role === 'owner' ? 'Primary admin' : 'Admin'),
+      createCell(new Date(admin.created_at).toLocaleDateString())
+    );
+    const actionCell = document.createElement('td');
+    if (admin.role === 'admin') {
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'database-action';
+      remove.textContent = 'Remove';
+      remove.dataset.removeAdminId = admin.user_id;
+      actionCell.append(remove);
+    } else {
+      actionCell.textContent = '—';
+    }
+    row.append(actionCell);
+    adminTeamTable.append(row);
+  });
+  adminAddForm.querySelector('button[type="submit"]').disabled = addedAdmins.length >= 3;
+}
+
 async function refreshAdmin() {
   if (!isSupabaseConfigured) return;
 
@@ -209,14 +288,16 @@ async function refreshAdmin() {
   if (sessionError) throw sessionError;
   const user = sessionData.session?.user;
   adminUser = null;
+  isOwner = false;
   loginPanel.hidden = Boolean(user);
   adminPanel.hidden = true;
+  adminTeamSection.hidden = true;
   nonAdminSignOutButton.hidden = !user;
   if (!user) return;
 
   const { data: role, error: roleError } = await supabase
     .from('admin_users')
-    .select('user_id')
+    .select('user_id, role')
     .eq('user_id', user.id)
     .maybeSingle();
   if (roleError) throw roleError;
@@ -227,11 +308,70 @@ async function refreshAdmin() {
   }
 
   adminUser = user;
+  isOwner = role.role === 'owner';
   loginPanel.hidden = true;
   adminPanel.hidden = false;
-  document.getElementById('adminSignedInAs').textContent = `Admin: ${user.email}`;
+  document.getElementById('adminSignedInAs').textContent =
+    `${isOwner ? 'Primary admin' : 'Admin'}: ${user.email}`;
+  adminTeamSection.hidden = !isOwner;
+  clearIdeaSearch();
   await loadIdeas();
+  if (isOwner) await loadAdminTeam();
 }
+
+searchForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const query = searchInput.value.trim();
+  if (!query) {
+    clearIdeaSearch();
+    return;
+  }
+  renderSearchResults(query);
+});
+
+document.getElementById('clearIdeaSearchButton').addEventListener('click', clearIdeaSearch);
+
+adminAddForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!isOwner) return;
+  const submitButton = adminAddForm.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  try {
+    const email = new FormData(adminAddForm).get('email').trim();
+    const { error } = await supabase.rpc('add_admin_by_email', { p_email: email });
+    if (error) throw error;
+    adminAddForm.reset();
+    await loadAdminTeam();
+    setStatus(`Admin access added for ${email}.`, 'success');
+  } catch (error) {
+    console.error('Could not add admin.', error);
+    setStatus(`Could not add admin: ${error.message}`, 'error');
+  } finally {
+    if (addedAdminCount() < 3) submitButton.disabled = false;
+  }
+});
+
+function addedAdminCount() {
+  return adminTeamTable.querySelectorAll('button[data-remove-admin-id]').length;
+}
+
+adminTeamTable.addEventListener('click', async event => {
+  const button = event.target.closest('[data-remove-admin-id]');
+  if (!button || !isOwner) return;
+  if (!window.confirm('Remove this account’s admin access?')) return;
+  button.disabled = true;
+  try {
+    const { error } = await supabase.rpc('remove_admin', { p_user_id: button.dataset.removeAdminId });
+    if (error) throw error;
+    await loadAdminTeam();
+    setStatus('Admin access removed.', 'success');
+  } catch (error) {
+    console.error('Could not remove admin.', error);
+    setStatus(`Could not remove admin: ${error.message}`, 'error');
+  } finally {
+    button.disabled = false;
+  }
+});
 
 signInForm.addEventListener('submit', async event => {
   event.preventDefault();
@@ -345,7 +485,7 @@ async function handleIdeaTableClick(event) {
   if (!button || !adminUser) return;
 
   if (button.dataset.detailsId) {
-    const detailsRow = document.getElementById(`idea-details-${button.dataset.detailsId}`);
+    const detailsRow = button.closest('tr').nextElementSibling;
     detailsRow.hidden = !detailsRow.hidden;
     button.setAttribute('aria-expanded', String(!detailsRow.hidden));
     return;
@@ -400,6 +540,7 @@ async function handleIdeaTableClick(event) {
 
 recentIdeasTable.addEventListener('click', handleIdeaTableClick);
 ideasTable.addEventListener('click', handleIdeaTableClick);
+searchResultsTable.addEventListener('click', handleIdeaTableClick);
 
 if (!isSupabaseConfigured) {
   setStatus('Supabase is not configured. Add your project URL and anon key in supabase-config.js, then run supabase/schema.sql.', 'error');
